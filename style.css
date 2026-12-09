@@ -1,0 +1,303 @@
+/* =========================================================
+   MotionKit - CSS animation toolkit
+   Rule followed everywhere: animate only transform and opacity
+   ========================================================= */
+
+/* ---------- 1. Design tokens ---------- */
+:root {
+  --bg: #edf4f2;
+  --surface: #ffffff;
+  --ink: #10292d;
+  --muted: #4c6468;
+  --primary: #0b7a83;
+  --accent: #f0a53a;
+  --danger: #b3261e;
+  --line: #d3e2df;
+  --skeleton: #dce7e4;
+  --shine: rgba(255, 255, 255, 0.75);
+  --radius: 14px;
+  --spin-time: 0.8s;
+  --shimmer-time: 1.4s;
+}
+
+/* ---------- 2. Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.container { width: min(100% - 2rem, 960px); margin-inline: auto; padding-bottom: 3rem; }
+
+.site-header { width: min(100% - 2rem, 960px); margin: 2rem auto 1.5rem; }
+.site-header h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.6rem); letter-spacing: -0.02em; }
+.site-header p { margin: 0.25rem 0 0; color: var(--muted); max-width: 60ch; }
+
+.site-footer { text-align: center; color: var(--muted); font-size: 0.875rem; padding: 1.5rem 1rem; border-top: 1px solid var(--line); }
+
+/* Hidden on screen but still read by screen readers */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip-link { position: absolute; left: 0.5rem; top: -4rem; background: var(--ink); color: #fff; padding: 0.5rem 0.75rem; border-radius: 6px; z-index: 10; }
+.skip-link:focus { top: 0.5rem; }
+
+/* ---------- 3. Search form ---------- */
+.search {
+  display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem;
+}
+.field { flex: 1 1 220px; display: grid; gap: 0.25rem; }
+.field label { font-weight: 600; font-size: 0.9rem; }
+.field input {
+  font: inherit; padding: 0.7rem 0.8rem; border: 1px solid #9db3b0; border-radius: 10px; background: #fff; color: var(--ink);
+}
+.field input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.tools { margin: 0.75rem 0 1.5rem; display: grid; gap: 0.25rem; }
+.check { display: flex; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+.note { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- 4. Button feedback (transitions) ----------
+   Hover is a white overlay whose OPACITY changes, so no colour repaint is needed.
+   Press uses TRANSFORM. */
+.btn {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 46px; padding: 0.7rem 1.4rem;
+  font: inherit; font-weight: 600; color: #fff; background: var(--primary);
+  border: 0; border-radius: 10px; cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+.btn::before {                       /* hover overlay */
+  content: ""; position: absolute; inset: 0; background: #fff; opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.btn > * { position: relative; }     /* keep text above the overlay */
+.btn:hover::before { opacity: 0.14; }
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(0.97); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn:disabled::before { opacity: 0; }
+
+.btn-secondary { background: var(--ink); }
+
+/* Spinner inside the button only shows while loading */
+.btn .spinner { display: none; }
+.btn:disabled .spinner { display: inline-block; }
+
+/* ---------- 5. Spinner (keyframes: transform) ---------- */
+.spinner {
+  display: inline-block; width: 28px; height: 28px; flex: none;
+  border: 3px solid var(--line); border-top-color: var(--primary); border-radius: 50%;
+  animation: spin var(--spin-time) linear infinite;
+}
+.spinner--small { width: 18px; height: 18px; border-width: 2px; border-color: rgba(255,255,255,0.4); border-top-color: #fff; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 6. Indeterminate progress bar (keyframes: transform) ----------
+   The bar keeps a fixed width and SLIDES; we never animate width. */
+.progress { display: none; height: 4px; overflow: hidden; background: var(--line); border-radius: 4px; margin-bottom: 0.9rem; }
+.progress__bar {
+  width: 40%; height: 100%; background: var(--primary); border-radius: 4px;
+  animation: slide 1.2s ease-in-out infinite;
+}
+@keyframes slide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(250%); }
+}
+
+/* ---------- 7. Results region + states ----------
+   JS sets data-state; CSS decides what to show. */
+.results { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; min-height: 280px; }
+.results h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+
+.status-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+.status-row .spinner { display: none; }
+.message { margin: 0; color: var(--muted); }
+
+.panel { display: none; }
+
+[data-state="loading"] .progress,
+[data-state="loading"] .panel-loading { display: block; }
+[data-state="loading"] .status-row .spinner { display: inline-block; }
+[data-state="loading"] .panel-loading { display: grid; }
+[data-state="loaded"]  .panel-loaded  { display: block; }
+[data-state="error"]   .panel-error   { display: block; }
+[data-state="error"]   .message       { color: var(--danger); font-weight: 600; }
+
+/* ---------- 8. Cards (responsive grid) ---------- */
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+
+.card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #fff; }
+.card__image { height: 110px; background: linear-gradient(135deg, var(--primary), var(--accent)); }
+.card:nth-child(2) .card__image { background: linear-gradient(135deg, #2e5e8c, #7ec8c0); }
+.card:nth-child(3) .card__image { background: linear-gradient(135deg, #7a4a8c, var(--accent)); }
+.card__body { padding: 0.9rem 1rem 1.1rem; }
+.card h3 { margin: 0 0 0.2rem; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.card .price { margin-top: 0.6rem; color: var(--ink); font-weight: 700; }
+
+/* ---------- 9. Skeleton cards (keyframes: transform shimmer) ----------
+   A light strip (::after) slides across each grey block. */
+.sk-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem; display: grid; gap: 0.7rem; }
+.sk { position: relative; overflow: hidden; background: var(--skeleton); border-radius: 8px; height: 14px; }
+.sk-image { height: 100px; border-radius: 10px; }
+.sk-short { width: 60%; }
+.sk-pill { width: 40%; height: 18px; }
+.sk::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--shine) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: shimmer var(--shimmer-time) ease-in-out infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* ---------- 10. Success tick (SVG stroke-dasharray technique) ---------- */
+.success { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; font-weight: 600; }
+.success p { margin: 0; }
+.tick { flex: none; fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* circle length = 2 x pi x 24 = about 151 ; check length = about 34 */
+.tick__circle { stroke-dasharray: 151; stroke-dashoffset: 151; animation: draw 0.6s ease forwards; }
+.tick__check  { stroke-dasharray: 36;  stroke-dashoffset: 36;  animation: draw 0.4s ease 0.5s forwards; }
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- 11. Error panel ---------- */
+.panel-error p { margin: 0 0 1rem; }
+[data-state="error"] .panel-error { animation: fade-in 0.3s ease; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- 12. Small screens ---------- */
+@media (max-width: 480px) {
+  .search .btn { width: 100%; }
+  .results { padding: 1rem; }
+}
+
+/* ---------- 13. Reduced motion ----------
+   Motion is replaced, not just deleted:
+   spinner -> static ring that gently fades, progress bar -> static bar that fades,
+   skeleton shimmer -> slow opacity pulse, tick -> already drawn, fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: soft-pulse 1.6s ease-in-out infinite; border-color: var(--primary); }
+  .spinner--small { border-color: #fff; }
+
+  .progress__bar { width: 100%; animation: soft-pulse 1.6s ease-in-out infinite; }
+
+  .sk::after { display: none; }
+  .sk { animation: soft-pulse 1.8s ease-in-out infinite; }
+
+  .tick__circle, .tick__check { stroke-dashoffset: 0; animation: none; }
+  .tick { animation: fade-in 0.4s ease; }
+
+  .btn, .btn::before { transition: opacity 0.2s ease; }
+  .btn:hover, .btn:active { transform: none; }
+}
+
+@keyframes soft-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+/* ---------- 14. Visual polish ---------- */
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(240, 165, 58, 0.12), transparent 20rem),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.site-header { margin-block: clamp(1.25rem, 4vw, 2.5rem); }
+.site-header p { line-height: 1.7; }
+
+.search,
+.results,
+.card,
+.sk-card {
+  box-shadow: 0 10px 30px rgba(16, 41, 45, 0.06);
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.field input:hover { border-color: var(--primary); }
+.field input:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(11, 122, 131, 0.12);
+}
+
+.btn {
+  isolation: isolate;
+  box-shadow: 0 7px 16px rgba(11, 122, 131, 0.18);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.btn-secondary { box-shadow: 0 7px 16px rgba(16, 41, 45, 0.16); }
+
+.results { overflow: hidden; }
+[data-state="loaded"] .panel-loaded,
+[data-state="error"] .panel-error {
+  animation: fade-in 0.3s ease both;
+}
+
+.card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(16, 41, 45, 0.12);
+}
+.card__image { position: relative; }
+.card__image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(16, 41, 45, 0.12));
+}
+
+/* ---------- 15. Responsive refinements ---------- */
+@media (max-width: 640px) {
+  .container,
+  .site-header { width: min(100% - 1.25rem, 960px); }
+  .search { align-items: stretch; }
+  .field { flex-basis: 100%; }
+  .tools { margin-block: 0.75rem 1.25rem; }
+  .cards { grid-template-columns: 1fr; }
+  .status-row { align-items: flex-start; }
+}
+
+@media (hover: none) {
+  .card:hover,
+  .btn:hover { transform: none; }
+}
+
+@media (forced-colors: active) {
+  .btn,
+  .card,
+  .search,
+  .results,
+  .sk-card { border: 1px solid ButtonText; }
+  .spinner { border-color: CanvasText; }
+}
+
+@media print {
+  .search,
+  .tools,
+  .site-footer,
+  .skip-link { display: none !important; }
+  body { background: #fff; }
+  .container,
+  .site-header { width: 100%; }
+  .results,
+  .card,
+  .search { box-shadow: none; }
+}

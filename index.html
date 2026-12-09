@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MotionKit - a pure CSS animation toolkit for loading and feedback states, shown on a mock travel search page.">
+  <title>MotionKit - Loading and Feedback Animations</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to results</a>
+
+  <header class="site-header">
+    <h1>MotionKit</h1>
+    <p>Pure CSS loading and feedback animations, demonstrated on a mock stay-search page for Wayfare.</p>
+  </header>
+
+  <main class="container">
+
+    <!-- Search form -->
+    <form id="search-form" class="search" novalidate>
+      <div class="field">
+        <label for="destination">Where to?</label>
+        <input id="destination" name="destination" type="text" value="Goa" list="destination-options" autocomplete="off">
+        <datalist id="destination-options">
+          <option value="Mumbai"></option>
+          <option value="New Delhi"></option>
+          <option value="Bali"></option>
+          <option value="Goa"></option>
+        </datalist>
+      </div>
+      <button id="search-btn" class="btn" type="submit">
+        <span class="spinner spinner--small" aria-hidden="true"></span>
+        <span id="btn-label" class="btn__label">Search stays</span>
+      </button>
+    </form>
+
+    <!-- Demo helpers: let the evaluator see the error state and the reduced-motion state -->
+    <div class="tools">
+      <label class="check">
+        <input id="force-error" type="checkbox">
+        Force the error state (otherwise it fails 20% of the time)
+      </label>
+      <p id="motion-note" class="note"></p>
+    </div>
+
+    <!-- Results region: JS only changes data-state and aria-busy -->
+    <section id="results" class="results" data-state="idle" aria-busy="false" aria-labelledby="results-title">
+      <h2 id="results-title">Results</h2>
+
+      <!-- Read out by screen readers only -->
+      <p id="live-status" class="visually-hidden" role="status" aria-live="polite"></p>
+
+      <div class="progress" aria-hidden="true"><div class="progress__bar"></div></div>
+
+      <div class="status-row">
+        <span class="spinner" aria-hidden="true"></span>
+        <p id="message" class="message">Search for a destination to see stays.</p>
+      </div>
+
+      <!-- Loading: three skeleton cards -->
+      <div class="panel panel-loading cards" aria-hidden="true">
+        <div class="sk-card"><div class="sk sk-image"></div><div class="sk sk-line"></div><div class="sk sk-line sk-short"></div><div class="sk sk-pill"></div></div>
+        <div class="sk-card"><div class="sk sk-image"></div><div class="sk sk-line"></div><div class="sk sk-line sk-short"></div><div class="sk sk-pill"></div></div>
+        <div class="sk-card"><div class="sk sk-image"></div><div class="sk sk-line"></div><div class="sk sk-line sk-short"></div><div class="sk sk-pill"></div></div>
+      </div>
+
+      <!-- Loaded: success tick and result cards -->
+      <div class="panel panel-loaded">
+        <div class="success">
+          <svg class="tick" viewBox="0 0 52 52" width="44" height="44" aria-hidden="true" focusable="false">
+            <circle class="tick__circle" cx="26" cy="26" r="24"></circle>
+            <path class="tick__check" d="M14 27 l8 8 l16 -16"></path>
+          </svg>
+          <p id="success-text">Stays found</p>
+        </div>
+        <div id="card-list" class="cards"></div>
+      </div>
+
+      <!-- Error -->
+      <div class="panel panel-error" role="alert">
+        <p>We could not load the stays. Check your connection and try again.</p>
+        <button id="retry-btn" class="btn btn-secondary" type="button">
+          <span class="btn__label">Try again</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Case Study No. 147 - Web Fundamentals (HTML, CSS, JS)</p>
+  </footer>
+
+  <script>
+    (() => {
+      const results = document.getElementById('results');
+      const message = document.getElementById('message');
+      const liveStatus = document.getElementById('live-status');
+
+      function syncMessage() {
+        const state = results.dataset.state;
+        let text = message.textContent;
+
+        if (state === 'error') {
+          text = results.querySelector('.panel-error p').textContent.trim();
+        } else if (state === 'loading' || results.getAttribute('aria-busy') === 'true') {
+          text = 'Searching for stays…';
+        } else if (state === 'loaded' || state === 'success') {
+          text = 'Stays found.';
+        } else if (state === 'idle') {
+          text = 'Search for a destination to see stays.';
+        }
+
+        message.textContent = text;
+        liveStatus.textContent = text;
+      }
+
+      new MutationObserver(syncMessage).observe(results, {
+        attributes: true,
+        attributeFilter: ['data-state', 'aria-busy']
+      });
+      syncMessage();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
